@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UF-pilotanlæg — Automatisering (HTML)</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;margin:20px;color:#222}
+    h1{font-size:1.6rem;margin-bottom:0.2rem}
+    h2{font-size:1.1rem;margin-top:1.0rem}
+    pre{background:#f3f3f3;padding:12px;border-radius:6px;overflow:auto}
+    table{border-collapse:collapse;width:100%;max-width:900px}
+    th,td{border:1px solid #ddd;padding:8px;text-align:left}
+    th{background:#fafafa}
+    .box{border:1px solid #e5e5e5;padding:12px;border-radius:8px;margin-top:8px}
+    .small{font-size:0.9rem;color:#444}
+    .footer{margin-top:18px;font-size:0.9rem;color:#666}
+  </style>
+</head>
+<body>
+  <h1>UF-pilotanlæg — Enkel automatiseringsfil</h1>
+  <p class="small">Denne fil beskriver et simpelt automationsdesign med blokdiagram, I/O og styringslogik. Sproget er kort og enkelt.</p>
+
+  <h2>Blokdiagram (tekst)</h2>
+  <pre>
+[Fødetank 39.35]
+     │ (niveau)
+     ▼
+[Fødepumpe 40.30] ──(VFD)──► [Fødetrykventil 40.12 (aktuator)]
+     │                        └─> (tryktransmitter)
+     ▼
+[Membran/trykrør 01.00]
+   ├─► Permeat ──> [Permeat flowmåler 01.61] ──► (til HMI/PLC)
+   └─► Retentat ──> [Retentat reguleringsventiler 41.11/41.12]
+                     └─> (flow/position feedback evt.)
+     │
+     ▼
+[Rør-varmeveksler 01.85] ──(temp sensor)─►
+     ▼
+[Tilbage/udløb eller recirkulation]
+
+Over: PLC + HMI styrer pumpen, ventiler, CIP og alarmer.
+  </pre>
+
+  <h2>Nødvendige sensorer &amp; aktuatorer (simpelt I/O)</h2>
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Signal</th><th>Beskrivelse</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>AI</td><td>AI1</td><td>Tryktransmitter (før/efter membran)</td></tr>
+      <tr><td>AI</td><td>AI2</td><td>Permeat flowmåler (01.61) - analog eller puls</td></tr>
+      <tr><td>AI</td><td>AI3</td><td>Temperaturføler ved varmeveksler</td></tr>
+      <tr><td>DI/AI</td><td>AI4/DI1</td><td>Niveaugiver i fødetank (analog eller lav/høj digitale input)</td></tr>
+      <tr><td>DO/AO</td><td>DO1 / AO1</td><td>VFD start/stop (DO) og analog frekvens (AO) til pumpestyring</td></tr>
+      <tr><td>AO/DO</td><td>AO2 / DO2</td><td>Aktuator til fødetrykventil (positionerbar, AO foretrækkes)</td></tr>
+      <tr><td>DO</td><td>DO3/DO4</td><td>Retentat-ventiler / CIP-ventiler</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Enkel styrelogik</h2>
+  <div class="box">
+    <p><strong>Startsekvens:</strong> Tjek tankniveau → start VFD blødt op → kør til setpoint.</p>
+    <p><strong>Trykstyring (hovedloop):</strong> PID-regulator på tryk over membranen. Regulér via ventilposition eller VFD-frekvens.</p>
+    <p><strong>Flowstyring:</strong> Brug permeat-flow til at finjustere pumpen/ventil. Alarm hvis permeat &lt; min.</p>
+    <p><strong>Niveau:</strong> Stop pumpen ved lavt niveau. Autofyld efter behov.</p>
+    <p><strong>Temperatur:</strong> Hold temperatur via varmeveksler. Alarm hvis udenfor.</p>
+    <p><strong>CIP:</strong> Tids- og niveaubaseret rengøringssekvens (fyld → cirkuler → skyl → stop).</p>
+  </div>
+
+  <h2>HMI-skærme (forslag)</h2>
+  <ul>
+    <li>Hovedbillede: flow-diagram + live værdier (tryk, flow, niveau, temp) + start/stop.</li>
+    <li>Setpoints: tryk, permeat-flow, temp, CIP-parametre.</li>
+    <li>Alarm/Log: liste med tid og reset.</li>
+    <li>Manual: manuel ventil/pumpe kontrol til opsætning.</li>
+  </ul>
+
+  <h2>Hurtige anbefalinger</h2>
+  <ul>
+    <li>Brug PID på tryk (mest robust).</li>
+    <li>Brug VFD for fleksibel kontrol af pumpen.</li>
+    <li>Log data (mindst 1 uge) for fejlsøgning.</li>
+    <li>Overvej OPC UA eller anden fjernadgang hvis du vil hente data til SCADA.</li>
+  </ul>
+
+  <div class="footer">Vil du have en ændret I/O-tabel (f.eks. flere analoge inputs eller andre tag-navne)?</div>
+</body>
+</html>
